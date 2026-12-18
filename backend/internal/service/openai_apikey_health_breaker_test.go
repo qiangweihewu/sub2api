@@ -34,6 +34,11 @@ func (r *openAIAPIKeyHealthAccountRepo) SetTempUnschedulable(_ context.Context, 
 	return nil
 }
 
+// SetTempUnschedulableWithStep forwards the fork backoff-aware writer to SetTempUnschedulable.
+func (r *openAIAPIKeyHealthAccountRepo) SetTempUnschedulableWithStep(ctx context.Context, id int64, until time.Time, reason string, _ int) error {
+	return r.SetTempUnschedulable(ctx, id, until, reason)
+}
+
 type openAIAPIKeyHealthCacheStub struct {
 	TempUnschedCache
 	recordCalls int

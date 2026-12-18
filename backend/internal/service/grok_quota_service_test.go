@@ -5,6 +5,7 @@ package service
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"log/slog"
@@ -61,6 +62,39 @@ func (r *grokQuotaAccountRepo) UpdateExtra(_ context.Context, id int64, updates 
 	return nil
 }
 
+func (r *grokQuotaAccountRepo) CompareAndSwapGrokObservedModels(ctx context.Context, id int64, expected, next json.RawMessage) (bool, error) {
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
+	if r == nil || r.mockAccountRepoForPlatform == nil {
+		return false, nil
+	}
+	account := r.accountsByID[id]
+	if account == nil || account.ID != id || account.Platform != PlatformGrok {
+		return false, nil
+	}
+	var current any
+	if account.Extra != nil {
+		current = account.Extra[grokObservedModelsExtraKey]
+	}
+	currentJSON, err := json.Marshal(current)
+	if err != nil {
+		return false, err
+	}
+	if !jsonValuesEqual(currentJSON, expected) {
+		return false, nil
+	}
+	var decoded any
+	if err := json.Unmarshal(next, &decoded); err != nil {
+		return false, err
+	}
+	if account.Extra == nil {
+		account.Extra = map[string]any{}
+	}
+	account.Extra[grokObservedModelsExtraKey] = decoded
+	return true, nil
+}
+
 func (r *grokQuotaAccountRepo) SetRateLimited(_ context.Context, id int64, resetAt time.Time) error {
 	r.rateLimitedCalls++
 	r.lastRateLimitedID = id
@@ -85,6 +119,11 @@ func (r *grokQuotaAccountRepo) SetTempUnschedulable(_ context.Context, id int64,
 	r.lastTempUnschedUntil = until
 	r.lastTempUnschedReason = reason
 	return nil
+}
+
+// SetTempUnschedulableWithStep forwards the fork backoff-aware writer to SetTempUnschedulable.
+func (r *grokQuotaAccountRepo) SetTempUnschedulableWithStep(ctx context.Context, id int64, until time.Time, reason string, _ int) error {
+	return r.SetTempUnschedulable(ctx, id, until, reason)
 }
 
 func TestSyncGrokObservedModelsRejectsOAuthCustomURLOutsideOperatorPolicy(t *testing.T) {
@@ -139,7 +178,7 @@ func TestSyncGrokObservedModelsUsesCLIIdentityAndAccountHeaders(t *testing.T) {
 	require.Equal(t, "interactive", upstream.lastReq.Header.Get("X-Grok-Client-Mode"))
 	require.Equal(t, "user-902", upstream.lastReq.Header.Get("X-UserID"))
 	require.Equal(t, "user902@example.test", upstream.lastReq.Header.Get("X-Email"))
-	require.Contains(t, repo.updates[account.ID], grokObservedModelsExtraKey)
+	require.Equal(t, []string{"grok-4.5"}, parseGrokObservedModels(account.Extra).Models)
 }
 
 type grokQuotaProxyRepo struct {

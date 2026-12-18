@@ -98,6 +98,11 @@ func (r *poolHealthAccountRepo) SetTempUnschedulable(context.Context, int64, tim
 	return nil
 }
 
+// SetTempUnschedulableWithStep forwards the fork backoff-aware writer to SetTempUnschedulable.
+func (r *poolHealthAccountRepo) SetTempUnschedulableWithStep(ctx context.Context, id int64, until time.Time, reason string, _ int) error {
+	return r.SetTempUnschedulable(ctx, id, until, reason)
+}
+
 func (r *poolHealthAccountRepo) snapshot() ([]OAuthRefreshPageOptions, []int64, int, int) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -105,17 +110,18 @@ func (r *poolHealthAccountRepo) snapshot() ([]OAuthRefreshPageOptions, []int64, 
 }
 
 type poolHealthRefresher struct {
-	err            error
-	delay          time.Duration
-	startDelays    []time.Duration
-	ignoreContext  bool
-	cancel         context.CancelFunc
-	newCredentials map[string]any
-	calls          atomic.Int64
-	active         atomic.Int64
-	maxActive      atomic.Int64
-	startMu        sync.Mutex
-	startTimes     []time.Time
+	err                error
+	delay              time.Duration
+	startDelays        []time.Duration
+	ignoreContext      bool
+	waitForContextDone bool
+	cancel             context.CancelFunc
+	newCredentials     map[string]any
+	calls              atomic.Int64
+	active             atomic.Int64
+	maxActive          atomic.Int64
+	startMu            sync.Mutex
+	startTimes         []time.Time
 }
 
 type countingRefreshAttemptGate struct {
@@ -305,6 +311,9 @@ func (r *poolHealthRefresher) Refresh(ctx context.Context, _ *Account) (map[stri
 	}
 	if r.cancel != nil {
 		r.cancel()
+	}
+	if r.waitForContextDone {
+		<-ctx.Done()
 	}
 	if delay > 0 {
 		if r.ignoreContext {
@@ -937,8 +946,7 @@ func TestTokenRefreshService_ParentCancellationStopsRetryWithoutAccountMutation(
 func TestTokenRefreshService_LateSuccessPastAttemptDeadlineIsRejected(t *testing.T) {
 	repo := &poolHealthAccountRepo{}
 	refresher := &poolHealthRefresher{
-		delay:         30 * time.Millisecond,
-		ignoreContext: true,
+		waitForContextDone: true,
 	}
 	svc := newPoolHealthService(repo, refresher, config.TokenRefreshConfig{MaxRetries: 1})
 	svc.attemptTimeoutOverride = 10 * time.Millisecond

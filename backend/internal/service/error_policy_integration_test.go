@@ -56,6 +56,11 @@ func (r *epAccountRepo) SetTempUnschedulable(_ context.Context, _ int64, _ time.
 	return nil
 }
 
+// SetTempUnschedulableWithStep forwards the fork backoff-aware writer to SetTempUnschedulable.
+func (r *epAccountRepo) SetTempUnschedulableWithStep(ctx context.Context, id int64, until time.Time, reason string, _ int) error {
+	return r.SetTempUnschedulable(ctx, id, until, reason)
+}
+
 func (r *epAccountRepo) SetError(_ context.Context, _ int64, _ string) error {
 	r.setErrCalls++
 	return nil
@@ -398,6 +403,11 @@ func (r *epTrackingRepo) SetError(_ context.Context, id int64, _ string) error {
 func (r *epTrackingRepo) SetTempUnschedulable(_ context.Context, _ int64, _ time.Time, _ string) error {
 	r.tempCalls++
 	return nil
+}
+
+// SetTempUnschedulableWithStep forwards the fork backoff-aware writer to SetTempUnschedulable.
+func (r *epTrackingRepo) SetTempUnschedulableWithStep(ctx context.Context, id int64, until time.Time, reason string, _ int) error {
+	return r.SetTempUnschedulable(ctx, id, until, reason)
 }
 
 // ---------------------------------------------------------------------------

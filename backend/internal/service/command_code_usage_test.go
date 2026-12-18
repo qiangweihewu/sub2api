@@ -366,6 +366,11 @@ func (r *commandCodeCheckRepo) SetTempUnschedulable(_ context.Context, id int64,
 	return nil
 }
 
+// SetTempUnschedulableWithStep forwards the fork backoff-aware writer to SetTempUnschedulable.
+func (r *commandCodeCheckRepo) SetTempUnschedulableWithStep(ctx context.Context, id int64, until time.Time, reason string, _ int) error {
+	return r.SetTempUnschedulable(ctx, id, until, reason)
+}
+
 type commandCodeBalanceProber struct {
 	mu      sync.Mutex
 	probed  []int64
@@ -446,6 +451,11 @@ type commandCodeRateLimitRepo struct {
 func (r *commandCodeRateLimitRepo) SetTempUnschedulable(ctx context.Context, id int64, until time.Time, reason string) error {
 	r.tempUntil = until
 	return r.rateLimitAccountRepoStub.SetTempUnschedulable(ctx, id, until, reason)
+}
+
+// SetTempUnschedulableWithStep forwards the fork backoff-aware writer to SetTempUnschedulable.
+func (r *commandCodeRateLimitRepo) SetTempUnschedulableWithStep(ctx context.Context, id int64, until time.Time, reason string, _ int) error {
+	return r.SetTempUnschedulable(ctx, id, until, reason)
 }
 
 func (r *commandCodeRateLimitRepo) SetModelRateLimit(_ context.Context, _ int64, scope string, resetAt time.Time, reason ...string) error {
@@ -609,6 +619,11 @@ func (r *commandCodeStatefulRepo) SetTempUnschedulable(_ context.Context, _ int6
 	r.account.TempUnschedulableUntil = &until
 	r.account.TempUnschedulableReason = reason
 	return nil
+}
+
+// SetTempUnschedulableWithStep forwards the fork backoff-aware writer to SetTempUnschedulable.
+func (r *commandCodeStatefulRepo) SetTempUnschedulableWithStep(ctx context.Context, id int64, until time.Time, reason string, _ int) error {
+	return r.SetTempUnschedulable(ctx, id, until, reason)
 }
 
 func (r *commandCodeStatefulRepo) ClearTempUnschedulable(_ context.Context, _ int64) error {

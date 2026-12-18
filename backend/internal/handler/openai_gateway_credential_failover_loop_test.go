@@ -109,6 +109,11 @@ func (r *grokCredentialHandlerRepo) SetTempUnschedulable(_ context.Context, id i
 	return nil
 }
 
+// SetTempUnschedulableWithStep forwards the fork backoff-aware writer to SetTempUnschedulable.
+func (r *grokCredentialHandlerRepo) SetTempUnschedulableWithStep(ctx context.Context, id int64, until time.Time, reason string, _ int) error {
+	return r.SetTempUnschedulable(ctx, id, until, reason)
+}
+
 func (r *grokCredentialHandlerRepo) SetRateLimited(_ context.Context, id int64, resetAt time.Time) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()

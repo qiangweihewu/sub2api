@@ -167,7 +167,7 @@ func TestGetOrCreateFingerprint_LegacyAPI_StillWorks(t *testing.T) {
 func TestGetOrCreateFingerprintForAccount_NonCC_AppliesPerAccountVersionDithering(t *testing.T) {
 	origRecent := GetCachedRecentVersions()
 	t.Cleanup(func() { SetCachedRecentVersions(origRecent) })
-	SetCachedRecentVersions([]string{"2.1.302", "2.1.301", "2.1.300"})
+	SetCachedRecentVersions([]string{"2.1.402", "2.1.401", "2.1.400"})
 
 	svc := NewIdentityService(&trackingIdentityCache{})
 
@@ -192,6 +192,6 @@ func TestGetOrCreateFingerprintForAccount_NonCC_AppliesPerAccountVersionDitherin
 	a1, _ := svc.GetOrCreateFingerprintForAccount(context.Background(), &Account{ID: 99}, headers)
 	a2, _ := svc.GetOrCreateFingerprintForAccount(context.Background(), &Account{ID: 99}, headers)
 	require.Equal(t, a1.UserAgent, a2.UserAgent, "same accountID should produce same UA")
-	expectedUA := claude.BuildUserAgentForVersion(claude.PickVersionForAccount(99, []string{"2.1.302", "2.1.301", "2.1.300"}))
+	expectedUA := claude.BuildUserAgentForVersion(claude.PickVersionForAccount(99, []string{"2.1.402", "2.1.401", "2.1.400"}))
 	require.Equal(t, expectedUA, a1.UserAgent)
 }

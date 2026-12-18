@@ -8,7 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Wei-Shaw/sub2api/internal/config"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/antigravity"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/logger"
 )
@@ -203,13 +202,6 @@ func (s *AntigravityGatewayService) attemptCreditsOveragesRetry(
 
 	s.handleCreditsRetryFailure(p.ctx, p.prefix, modelKey, p.account, creditsResp, err)
 	return &creditsOveragesRetryResult{handled: true}
-}
-
-func settingServiceConfig(settingService *SettingService) *config.Config {
-	if settingService == nil {
-		return nil
-	}
-	return settingService.cfg
 }
 
 func (s *AntigravityGatewayService) handleCreditsRetryFailure(

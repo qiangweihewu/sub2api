@@ -35,6 +35,11 @@ func (r *openAIAuthPolicyAccountRepo) SetTempUnschedulable(context.Context, int6
 	return nil
 }
 
+// SetTempUnschedulableWithStep forwards the fork backoff-aware writer to SetTempUnschedulable.
+func (r *openAIAuthPolicyAccountRepo) SetTempUnschedulableWithStep(ctx context.Context, id int64, until time.Time, reason string, _ int) error {
+	return r.SetTempUnschedulable(ctx, id, until, reason)
+}
+
 func (r *openAIAuthPolicyAccountRepo) SetError(context.Context, int64, string) error {
 	r.setErrorCalls++
 	return nil

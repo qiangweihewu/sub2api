@@ -57,6 +57,11 @@ func (r *internal500AccountRepoStub) SetTempUnschedulable(_ context.Context, id 
 	return nil
 }
 
+// SetTempUnschedulableWithStep forwards the fork backoff-aware writer to SetTempUnschedulable.
+func (r *internal500AccountRepoStub) SetTempUnschedulableWithStep(ctx context.Context, id int64, until time.Time, reason string, _ int) error {
+	return r.SetTempUnschedulable(ctx, id, until, reason)
+}
+
 func (r *internal500AccountRepoStub) SetError(_ context.Context, id int64, errorMsg string) error {
 	r.setErrorCalls = append(r.setErrorCalls, setErrorCall{accountID: id, reason: errorMsg})
 	return nil

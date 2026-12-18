@@ -15,7 +15,8 @@ import (
 
 func TestAnthropicFailoverExhaustedCopiesSafeRetryAfter(t *testing.T) {
 	gin.SetMode(gin.TestMode)
-	date := time.Now().Add(time.Hour).UTC().Format(http.TimeFormat)
+	date := time.Now().Add(2 * time.Minute).UTC().Format(http.TimeFormat)
+	farDate := time.Now().Add(time.Hour).UTC().Format(http.TimeFormat)
 	tests := []struct {
 		name   string
 		status int
@@ -24,6 +25,7 @@ func TestAnthropicFailoverExhaustedCopiesSafeRetryAfter(t *testing.T) {
 	}{
 		{name: "429 delta seconds", status: http.StatusTooManyRequests, value: "120", want: "120"},
 		{name: "503 http date", status: http.StatusServiceUnavailable, value: date, want: date},
+		{name: "503 http date beyond default cap clamped", status: http.StatusServiceUnavailable, value: farDate, want: "300"},
 		{name: "invalid value", status: http.StatusTooManyRequests, value: "120\r\nX-Evil: yes"},
 		{name: "401 does not copy retry hint", status: http.StatusUnauthorized, value: "120"},
 	}
@@ -57,7 +59,7 @@ func TestCopyAnthropicFailoverRetryAfterSkipsNonRetryableMappedStatus(t *testing
 	gin.SetMode(gin.TestMode)
 	w := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(w)
-	copyAnthropicFailoverRetryAfter(c, http.Header{"Retry-After": []string{"30"}}, http.StatusServiceUnavailable, http.StatusBadRequest, false)
+	copyAnthropicFailoverRetryAfter(c, http.Header{"Retry-After": []string{"30"}}, http.StatusServiceUnavailable, http.StatusBadRequest, false, 300)
 	assert.Empty(t, w.Header().Get("Retry-After"))
 }
 
@@ -68,4 +70,23 @@ func TestSoftenBedrockExhaustStatus(t *testing.T) {
 	assert.Equal(t, http.StatusTooManyRequests, softenBedrockExhaustStatus(http.StatusTooManyRequests, false))
 	// soft but not 429: unchanged
 	assert.Equal(t, http.StatusBadGateway, softenBedrockExhaustStatus(http.StatusBadGateway, true))
+}
+
+func TestCopyAnthropicFailoverRetryAfterClampsToConfiguredMax(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	for _, tc := range []struct {
+		name, in, want string
+	}{
+		{"within cap copied verbatim", "30", "30"},
+		{"seconds above cap clamped", "3600", "300"},
+		{"http-date above cap clamped", time.Now().Add(2 * time.Hour).UTC().Format(http.TimeFormat), "300"},
+		{"beyond 7 days dropped", "999999", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(w)
+			copyAnthropicFailoverRetryAfter(c, http.Header{"Retry-After": []string{tc.in}}, http.StatusTooManyRequests, http.StatusTooManyRequests, false, 300)
+			assert.Equal(t, tc.want, w.Header().Get("Retry-After"))
+		})
+	}
 }

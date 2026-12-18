@@ -24,6 +24,11 @@ func (r *benchRegionRepoStub) SetTempUnschedulable(_ context.Context, id int64, 
 	return nil
 }
 
+// SetTempUnschedulableWithStep forwards the fork backoff-aware writer to SetTempUnschedulable.
+func (r *benchRegionRepoStub) SetTempUnschedulableWithStep(ctx context.Context, id int64, until time.Time, reason string, _ int) error {
+	return r.SetTempUnschedulable(ctx, id, until, reason)
+}
+
 type fakeBedrockFailCounter struct{ n int64 }
 
 func (f *fakeBedrockFailCounter) IncrementBedrockFailureCount(_ context.Context, _ int64, _ int) (int64, error) {

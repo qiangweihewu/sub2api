@@ -158,6 +158,8 @@ var reviewedDenyExact = map[string]struct{}{
 	// 拒绝侧只是保持 403。如需给只读管理员开放，改登记到 middleware 白名单即可。
 	"GET /api/v1/admin/accounts/upstream-billing-rates":          {},
 	"PUT /api/v1/admin/accounts/upstream-billing-probe/settings": {},
+	// 上游 0.2.30 新增：按分组预览上游计费探测（会对上游发真实请求），与同族端点一致拒绝。
+	"POST /api/v1/admin/accounts/upstream-billing-probe/group-preview": {},
 
 	// ---- groups（15 条）----
 	// 分组：写操作 + 客户 API Key、订阅等客户数据
@@ -184,7 +186,7 @@ var reviewedDenyExact = map[string]struct{}{
 	"DELETE /api/v1/admin/channels/:id":              {},
 	"GET /api/v1/admin/channels/pricing/sync-models": {},
 
-	// ---- users（18 条）----
+	// ---- users（20 条）----
 	// 用户：写操作 + 其他客户的密钥/财务/用量/配额
 	"POST /api/v1/admin/users":                           {},
 	"PUT /api/v1/admin/users/:id":                        {},
@@ -204,6 +206,9 @@ var reviewedDenyExact = map[string]struct{}{
 	"GET /api/v1/admin/users/:id/usage":                  {},
 	"POST /api/v1/admin/users/batch-concurrency":         {},
 	"POST /api/v1/admin/users/batch-limits":              {},
+	// 上游 0.2.30 新增：批量禁用用户（写）、注册邮箱黑名单命中用户（暴露其他客户邮箱）。
+	"POST /api/v1/admin/users/batch-disable":     {},
+	"POST /api/v1/admin/users/blacklist-matches": {},
 
 	// ---- ops（16 条）----
 	// 运维：全部写端点（读端点见白名单）

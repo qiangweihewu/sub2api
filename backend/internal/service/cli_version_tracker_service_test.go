@@ -87,16 +87,16 @@ func TestReloadFromDB_AppliesVersion(t *testing.T) {
 	})
 
 	repo := newFakeSettingRepo(map[string]string{
-		SettingKeyCLICurrentVersion: "2.1.300",
-		SettingKeyCLIRecentVersions: `["2.1.300","2.1.299"]`,
+		SettingKeyCLICurrentVersion: "2.1.400",
+		SettingKeyCLIRecentVersions: `["2.1.400","2.1.399"]`,
 	})
 	svc := NewCLIVersionTrackerService(repo, config.CLIVersionTrackerConfig{
 		Enabled:           false, // 不启动 ticker，仅测试 reload
 		MaxRecentVersions: 3,
 	})
 	require.NoError(t, svc.ReloadFromDB(context.Background()))
-	require.Equal(t, "2.1.300", claude.GetCLICurrentVersion())
-	require.Equal(t, []string{"2.1.300", "2.1.299"}, GetCachedRecentVersions())
+	require.Equal(t, "2.1.400", claude.GetCLICurrentVersion())
+	require.Equal(t, []string{"2.1.400", "2.1.399"}, GetCachedRecentVersions())
 }
 
 func TestReloadFromDB_InvalidVersionIgnored(t *testing.T) {
@@ -121,16 +121,16 @@ func TestRunOnce_FetchAndPersist(t *testing.T) {
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]string{"latest": "2.1.300", "beta": "2.2.0-beta.1"})
+		_ = json.NewEncoder(w).Encode(map[string]string{"latest": "2.1.400", "beta": "2.2.0-beta.1"})
 	}))
 	t.Cleanup(server.Close)
 
 	repo := newFakeSettingRepo(map[string]string{
-		SettingKeyCLICurrentVersion: "2.1.299",
-		SettingKeyCLIRecentVersions: `["2.1.299","2.1.298"]`,
+		SettingKeyCLICurrentVersion: "2.1.399",
+		SettingKeyCLIRecentVersions: `["2.1.399","2.1.398"]`,
 	})
-	// 先把全局 var 调到 2.1.299，让 runOnce 检测到 latest=2.1.300 是升级
-	claude.SetCLICurrentVersion("2.1.299")
+	// 先把全局 var 调到 2.1.399，让 runOnce 检测到 latest=2.1.400 是升级
+	claude.SetCLICurrentVersion("2.1.399")
 
 	svc := NewCLIVersionTrackerService(repo, config.CLIVersionTrackerConfig{
 		Enabled:           false,
@@ -140,11 +140,11 @@ func TestRunOnce_FetchAndPersist(t *testing.T) {
 	})
 	svc.runOnce(context.Background())
 
-	require.Equal(t, "2.1.300", claude.GetCLICurrentVersion())
-	require.Equal(t, "2.1.300", repo.store[SettingKeyCLICurrentVersion])
+	require.Equal(t, "2.1.400", claude.GetCLICurrentVersion())
+	require.Equal(t, "2.1.400", repo.store[SettingKeyCLICurrentVersion])
 	var recent []string
 	require.NoError(t, json.Unmarshal([]byte(repo.store[SettingKeyCLIRecentVersions]), &recent))
-	require.Equal(t, []string{"2.1.300", "2.1.299", "2.1.298"}, recent)
+	require.Equal(t, []string{"2.1.400", "2.1.399", "2.1.398"}, recent)
 	require.Equal(t, recent, GetCachedRecentVersions())
 }
 

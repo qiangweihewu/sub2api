@@ -142,6 +142,11 @@ func (r *grokCredentialBlockingRepo) SetTempUnschedulable(ctx context.Context, _
 	return ctx.Err()
 }
 
+// SetTempUnschedulableWithStep forwards the fork backoff-aware writer to SetTempUnschedulable.
+func (r *grokCredentialBlockingRepo) SetTempUnschedulableWithStep(ctx context.Context, id int64, until time.Time, reason string, _ int) error {
+	return r.SetTempUnschedulable(ctx, id, until, reason)
+}
+
 func (r *grokCredentialBlockingRepo) SetGrokCredentialErrorIfMatch(
 	ctx context.Context,
 	_ int64,

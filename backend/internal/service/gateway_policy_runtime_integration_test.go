@@ -45,7 +45,7 @@ func TestUpstreamPolicyRuntime_ForwardAndRecordUsageKeepAliasPriced(t *testing.T
 	require.Equal(t, alias, result.UpstreamModel)
 	require.Equal(t, priced, result.PricingFallbackModel)
 	apiKey := &APIKey{ID: 501, Quota: 100}
-	require.Equal(t, priced, svc.recordUsageBillingModel(context.Background(), apiKey, result, ChannelUsageFields{}))
+	require.Equal(t, priced, svc.recordUsageBillingModel(context.Background(), apiKey, account, result, ChannelUsageFields{}))
 	err = svc.RecordUsage(context.Background(), &RecordUsageInput{
 		Result: result, APIKey: apiKey, User: &User{ID: 601}, Account: account,
 	})

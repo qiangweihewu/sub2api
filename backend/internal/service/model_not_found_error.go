@@ -63,8 +63,6 @@ func isBedrockModelInvalidError(statusCode int, body []byte) bool {
 	return strings.Contains(normalized, bedrockModelInvalidPhrase)
 }
 
-const bedrockOperationNotAllowedPhrase = "operation not allowed"
-
 // isBedrockOperationNotAllowedError matches the Claude-Platform-on-AWS / Bedrock
 // Mantle 400 returned when the account's key is not entitled to the requested
 // model in its region, e.g. {"message":"Operation not allowed"}.
@@ -80,7 +78,10 @@ func isBedrockOperationNotAllowedError(account *Account, statusCode int, body []
 	if !account.IsBedrock() && !account.IsOpenAIBedrockMantle() {
 		return false
 	}
-	return strings.Contains(normalizeModelNotFoundBody(body), bedrockOperationNotAllowedPhrase)
+	// Whole-message match only (upstream 23ac69a02): Bedrock 400 ValidationException
+	// echoes request field names into its message, so a substring match would let
+	// request content trigger a model cooldown + failover.
+	return isBedrockAccountBlockedMessage(extractUpstreamErrorMessage(body))
 }
 
 func containsModelNotFoundKeyword(normalizedBody string) bool {

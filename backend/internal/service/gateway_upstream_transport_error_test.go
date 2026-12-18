@@ -232,6 +232,11 @@ func (r *transportTempUnschedRepoStub) SetTempUnschedulable(_ context.Context, i
 	return nil
 }
 
+// SetTempUnschedulableWithStep forwards the fork backoff-aware writer to SetTempUnschedulable.
+func (r *transportTempUnschedRepoStub) SetTempUnschedulableWithStep(ctx context.Context, id int64, until time.Time, reason string, _ int) error {
+	return r.SetTempUnschedulable(ctx, id, until, reason)
+}
+
 func newTransportErrorTestGin(t *testing.T) *gin.Context {
 	t.Helper()
 	gin.SetMode(gin.TestMode)

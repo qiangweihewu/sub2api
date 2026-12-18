@@ -3,7 +3,6 @@
 package service
 
 import (
-	stdctx "context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -61,7 +60,7 @@ func TestHandleCCStreamingFromAnthropic_PingFlushesImmediately(t *testing.T) {
 	}
 	finished := make(chan outcome, 1)
 	go func() {
-		result, err := (&GatewayService{}).handleCCStreamingFromAnthropic(stdctx.Background(), &http.Response{Body: reader}, context, nil, "gpt-5", "claude-sonnet-4.5", nil, time.Now())
+		result, err := (&GatewayService{}).handleCCStreamingFromAnthropic(&http.Response{Body: reader}, context, "gpt-5", "claude-sonnet-4.5", nil, time.Now())
 		finished <- outcome{result: result, err: err}
 	}()
 	t.Cleanup(func() {
@@ -158,9 +157,7 @@ func TestHandleCCStreamingFromAnthropic_PingFlushesImmediately(t *testing.T) {
 func TestHandleCCStreamingFromAnthropic_PingDoesNotSetFirstToken(t *testing.T) {
 	writer := httptest.NewRecorder()
 	context, _ := gin.CreateTestContext(writer)
-	result, err := (&GatewayService{}).handleCCStreamingFromAnthropic(stdctx.Background(), &http.Response{Body: io.NopCloser(strings.NewReader("event: ping\ndata: {\"type\":\"ping\"}\n\n"))},
-		context, nil, "gpt-5", "claude-sonnet-4.5", nil, time.Now(),
-	)
+	result, err := (&GatewayService{}).handleCCStreamingFromAnthropic(&http.Response{Body: io.NopCloser(strings.NewReader("event: ping\ndata: {\"type\":\"ping\"}\n\n"))}, context, "gpt-5", "claude-sonnet-4.5", nil, time.Now())
 	require.NoError(t, err)
 	require.Nil(t, result.FirstTokenMs)
 	require.True(t, strings.HasPrefix(writer.Body.String(), ": ping\n\n"))
@@ -182,20 +179,19 @@ func TestHandleCCStreamingFromAnthropic_PingWriteFailureStopsDownstream(t *testi
 			stream += "event: ping\ndata: {\"type\":\"ping\"}\n\n" +
 				"event: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"},\"usage\":{\"output_tokens\":7}}\n\n" +
 				"event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
-			result, err := (&GatewayService{}).handleCCStreamingFromAnthropic(stdctx.Background(), &http.Response{Body: io.NopCloser(strings.NewReader(stream))},
-				context, nil, "gpt-5", "claude-sonnet-4.5", nil, time.Now(),
-			)
+			result, err := (&GatewayService{}).handleCCStreamingFromAnthropic(&http.Response{Body: io.NopCloser(strings.NewReader(stream))}, context, "gpt-5", "claude-sonnet-4.5", nil, time.Now())
 			require.NoError(t, err)
 			require.True(t, writer.failed)
+			require.True(t, result.ClientDisconnect)
 			require.Zero(t, writer.writesAfterError)
 			require.Zero(t, writer.flushesAfterError)
 			require.NotContains(t, writer.Body.String(), "[DONE]")
-			require.Zero(t, result.Usage.OutputTokens)
+			require.Equal(t, 7, result.Usage.OutputTokens)
+			require.NotNil(t, result.FirstTokenMs)
 			if withUsage {
 				require.Equal(t, 10, result.Usage.InputTokens)
 			} else {
 				require.Zero(t, result.Usage.InputTokens)
-				require.Nil(t, result.FirstTokenMs)
 			}
 		})
 	}

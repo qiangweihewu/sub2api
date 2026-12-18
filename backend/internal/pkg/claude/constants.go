@@ -72,6 +72,7 @@ const (
 	BetaRedactThinking              = "redact-thinking-2026-02-12"
 	BetaThinkingBindingControls     = "thinking-binding-controls-2026-08-01"
 	BetaMidConversationOutputConfig = "mid-conversation-output-config-2026-07-01"
+	BetaPerTurnControl              = "per-turn-control-2026-07-01"
 	BetaExtendedCacheTTL            = "extended-cache-ttl-2025-04-11"
 
 	// server-side refusal fallback beta 字段族（beta Messages API 专有）。
@@ -154,7 +155,7 @@ const DefaultCacheControlTTL = "5m"
 //
 // 读取生效版本请统一使用 EffectiveCLIVersion()（GetCLICurrentVersion() 为其别名）。
 // 直接引用本常量只在"表达内置基线"时才正确（例如覆盖值的下限校验）。
-const CLICurrentVersion = "2.1.258"
+const CLICurrentVersion = "2.1.321"
 
 // CLIDefaultVersion 是"没有 DB 设置时"本进程使用的默认 CLI 版本号：
 // 内置基线 CLICurrentVersion 叠加 SUB2API_CLAUDE_CLI_VERSION 环境覆盖后的结果。
@@ -287,6 +288,18 @@ type Model struct {
 // DefaultModels Claude Code 客户端支持的默认模型列表
 var DefaultModels = []Model{
 	{
+		ID:          "claude-fable-5-2",
+		Type:        "model",
+		DisplayName: "Claude Fable 5.2",
+		CreatedAt:   "2026-11-09T00:00:00Z",
+	},
+	{
+		ID:          "claude-mythos-5-2",
+		Type:        "model",
+		DisplayName: "Claude Mythos 5.2",
+		CreatedAt:   "2026-11-09T00:00:00Z",
+	},
+	{
 		ID:          "claude-fable-5-1",
 		Type:        "model",
 		DisplayName: "Claude Fable 5.1",
@@ -382,7 +395,7 @@ func DefaultModelIDs() []string {
 }
 
 // DefaultTestModel 测试时使用的默认模型
-const DefaultTestModel = "claude-sonnet-4-5-20250929"
+const DefaultTestModel = "claude-sonnet-4-6"
 
 // ModelIDOverrides Claude OAuth 请求需要的模型 ID 映射
 var ModelIDOverrides = map[string]string{

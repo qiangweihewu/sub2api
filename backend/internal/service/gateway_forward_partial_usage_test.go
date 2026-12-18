@@ -32,6 +32,11 @@ func (r *gatewayForwardErrorPolicyRepoStub) SetTempUnschedulable(context.Context
 	return nil
 }
 
+// SetTempUnschedulableWithStep forwards the fork backoff-aware writer to SetTempUnschedulable.
+func (r *gatewayForwardErrorPolicyRepoStub) SetTempUnschedulableWithStep(ctx context.Context, id int64, until time.Time, reason string, _ int) error {
+	return r.SetTempUnschedulable(ctx, id, until, reason)
+}
+
 func (r *gatewayForwardErrorPolicyRepoStub) SetModelRateLimit(_ context.Context, id int64, scope string, _ time.Time, _ ...string) error {
 	r.modelRateLimitCalls = append(r.modelRateLimitCalls, gatewayForwardModelRateLimitCall{
 		accountID: id,
@@ -410,6 +415,15 @@ func (w *failMessageDeltaWriter) Write(data []byte) (int, error) {
 		return 0, io.ErrClosedPipe
 	}
 	return w.ResponseWriter.Write(data)
+}
+
+// WriteString must fail the same frame: the stream path writes via io.WriteString,
+// which bypasses Write when the writer implements io.StringWriter.
+func (w *failMessageDeltaWriter) WriteString(data string) (int, error) {
+	if strings.Contains(data, "message_delta") {
+		return 0, io.ErrClosedPipe
+	}
+	return w.ResponseWriter.WriteString(data)
 }
 
 // 写客户端失败的那一帧若携带最终 output_tokens，也必须计入 usage。
